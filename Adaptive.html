@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Cardiology Care System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.2em;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 150px;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-success {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+        }
+
+        .panel h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 8px;
+        }
+
+        .data-stream {
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+
+        .alert-critical {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #c0392b;
+        }
+
+        .alert-warning {
+            background: #ffeaa7;
+            color: #2d3436;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #fdcb6e;
+        }
+
+        .alert-normal {
+            background: #55efc4;
+            color: #2d3436;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #00b894;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-running {
+            background: #2ecc71;
+        }
+
+        .status-stopped {
+            background: #e74c3c;
+        }
+
+        .status-initializing {
+            background: #f39c12;
+        }
+
+        .risk-meter {
+            height: 10px;
+            background: #ecf0f1;
+            border-radius: 5px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .risk-level {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .risk-low { background: #2ecc71; }
+        .risk-medium { background: #f39c12; }
+        .risk-high { background: #e74c3c; }
+
+        .recommendation-item {
+            background: #e8f4fc;
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+
+        .patient-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .info-value {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .info-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        /* Patient & Sensors Layer Styles */
+        .patient-sensors-layer, .data-management-layer, .ai-core-layer, .clinical-decision-layer, .feedback-layer {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .sensors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .sensor-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        .sensor-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .sensor-icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .sensor-status {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .status-active { background: #2ecc71; }
+        .status-inactive { background: #e74c3c; }
+        .status-connecting { background: #f39c12; }
+
+        .data-stream-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .imaging-viewer {
+            height: 300px;
+            background: #1a1a2e;
+            border-radius: 10px;
+            margin-top: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .wearable-devices {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .wearable-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            min-width: 120px;
+        }
+
+        .wearable-icon {
+            font-size: 2em;
+            margin-bottom: 8px;
+        }
+
+        .data-quality-indicator {
+            height: 6px;
+            background: #ecf0f1;
+            border-radius: 3px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+
+        .quality-level {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .quality-excellent { background: #2ecc71; }
+        .quality-good { background: #3498db; }
+        .quality-fair { background: #f39c12; }
+        .quality-poor { background: #e74c3c; }
+
+        .sensor-data-point {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+        }
+
+        .ehr-panel {
+            background: #e8f4fc;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .ehr-section {
+            margin-bottom: 15px;
+        }
+
+        .ehr-section h5 {
+            color: #2c3e50;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #3498db;
+            padding-bottom: 5px;
+        }
+
+        /* Data Management & AI Layer Styles */
+        .processing-pipeline {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .pipeline-stage {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            position: relative;
+        }
+
+        .pipeline-stage::after {
+            content: '→';
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5em;
+            color: #667eea;
+        }
+
+        .pipeline-stage:last-child::after {
+            display: none;
+        }
+
+        .model-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .model-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+        }
+
+        .model-performance {
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .performance-level {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .performance-high { background: #2ecc71; }
+        .performance-medium { background: #f39c12; }
+        .performance-low { background: #e74c3c; }
+
+        .security-badge {
+            display: inline-block;
+            background: #2ecc71;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            margin-left: 8px;
+        }
+
+        .learning-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .simulation-controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .risk-matrix {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .risk-cell {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .treatment-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .treatment-card {
+            background: #e8f4fc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #3498db;
+        }
+
+        .feedback-loop {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            color: white;
+        }
+
+        .loop-stage {
+            text-align: center;
+            padding: 15px;
+        }
+
+        .loop-arrow {
+            font-size: 1.5em;
+        }
+
+        .tech-stack {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .tech-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+        }
+
+        /* Mechanical Control Styles */
+        .mechanical-control {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            height: 500px;
+            position: relative;
+        }
+
+        #mechanicalCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            background: #1a1a2e;
+        }
+
+        .device-status {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            width: 300px;
+        }
+
+        .device-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .device-name {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .device-state {
+            font-weight: 600;
+        }
+
+        .state-active {
+            color: #2ecc71;
+        }
+
+        .state-standby {
+            color: #f39c12;
+        }
+
+        .state-offline {
+            color: #e74c3c;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .control-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .control-btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .control-btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>❤️ Adaptive Personalized Cardiology Care</h1>
+            <p>Real-time cardiac monitoring and predictive analytics system</p>
+            <div style="margin-top: 15px;">
+                <span class="status-indicator" id="statusIndicator"></span>
+                <span id="statusText">System Status: INITIALIZING</span>
+            </div>
+        </div>
+
+        <!-- Patient & Sensors Layer -->
+        <div class="patient-sensors-layer">
+            <h3>👤 Patient & Sensors Layer</h3>
+            <p>Real-time data collection from multiple sources</p>
+            
+            <div class="sensors-grid">
+                <div class="sensor-card" onclick="toggleSensor('ecg')">
+                    <div class="sensor-icon">📊</div>
+                    <h4>ECG Monitor</h4>
+                    <div>
+                        <span class="sensor-status status-active" id="ecgSensorStatus"></span>
+                        <span id="ecgSensorText">Active</span>
+                    </div>
+                    <div class="data-quality-indicator">
+                        <div class="quality-level quality-excellent" id="ecgQuality" style="width: 95%"></div>
+                    </div>
+                    <small>Signal Quality: <span id="ecgQualityText">Excellent</span></small>
+                </div>
+
+                <div class="sensor-card" onclick="toggleSensor('spo2')">
+                    <div class="sensor-icon">💓</div>
+                    <h4>Pulse Oximeter</h4>
+                    <div>
+                        <span class="sensor-status status-active" id="spo2SensorStatus"></span>
+                        <span id="spo2SensorText">Active</span>
+                    </div>
+                    <div class="data-quality-indicator">
+                        <div class="quality-level quality-good" id="spo2Quality" style="width: 88%"></div>
+                    </div>
+                    <small>Signal Quality: <span id="spo2QualityText">Good</span></small>
+                </div>
+
+                <div class="sensor-card" onclick="toggleSensor('bp')">
+                    <div class="sensor-icon">🩸</div>
+                    <h4>Blood Pressure</h4>
+                    <div>
+                        <span class="sensor-status status-active" id="bpSensorStatus"></span>
+                        <span id="bpSensorText">Active</span>
+                    </div>
+                    <div class="data-quality-indicator">
+                        <div class="quality-level quality-good" id="bpQuality" style="width: 92%"></div>
+                    </div>
+                    <small>Signal Quality: <span id="bpQualityText">Good</span></small>
+                </div>
+
+                <div class="sensor-card" onclick="toggleSensor('temp')">
+                    <div class="sensor-icon">🌡️</div>
+                    <h4>Temperature</h4>
+                    <div>
+                        <span class="sensor-status status-active" id="tempSensorStatus"></span>
+                        <span id="tempSensorText">Active</span>
+                    </div>
+                    <div class="data-quality-indicator">
+                        <div class="quality-level quality-excellent" id="tempQuality" style="width: 98%"></div>
+                    </div>
+                    <small>Signal Quality: <span id="tempQualityText">Excellent</span></small>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                <div>
+                    <h4>📱 Wearable Devices</h4>
+                    <div class="wearable-devices">
+                        <div class="wearable-item">
+                            <div class="wearable-icon">⌚</div>
+                            <div>Smartwatch</div>
+                            <small>HRV Monitoring</small>
+                            <div class="sensor-status status-active"></div>
+                        </div>
+                        <div class="wearable-item">
+                            <div class="wearable-icon">🩹</div>
+                            <div>ECG Patch</div>
+                            <small>Continuous ECG</small>
+                            <div class="sensor-status status-active"></div>
+                        </div>
+                        <div class="wearable-item">
+                            <div class="wearable-icon">📱</div>
+                            <div>Mobile App</div>
+                            <small>Symptom Tracking</small>
+                            <div class="sensor-status status-active"></div>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 20px;">🏥 EHR Integration</h4>
+                    <div class="ehr-panel">
+                        <div class="ehr-section">
+                            <h5>Medical History</h5>
+                            <div>Hypertension (2018), Type 2 Diabetes (2020)</div>
+                        </div>
+                        <div class="ehr-section">
+                            <h5>Current Medications</h5>
+                            <div>Lisinopril 10mg, Metformin 500mg, Aspirin 81mg</div>
+                        </div>
+                        <div class="ehr-section">
+                            <h5>Recent Imaging</h5>
+                            <div>Echocardiogram (Normal), Cardiac MRI (Pending)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4>🖼️ Medical Imaging</h4>
+                    <div class="imaging-viewer" id="imagingViewer">
+                        <!-- 3D Heart visualization will be here -->
+                    </div>
+                    <div style="text-align: center; margin-top: 10px;">
+                        <button class="control-btn control-btn-primary" onclick="loadEchocardiogram()">Echocardiogram</button>
+                        <button class="control-btn control-btn-primary" onclick="loadCardiacMRI()">Cardiac MRI</button>
+                        <button class="control-btn control-btn-primary" onclick="loadCTScan()">CT Scan</button>
+                    </div>
+
+                    <h4 style="margin-top: 20px;">📊 Real-time Data Stream</h4>
+                    <div class="data-stream-panel" id="sensorDataStream">
+                        <!-- Real-time sensor data will appear here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Management Layer -->
+        <div class="data-management-layer">
+            <h3>🗃️ Data Management Layer</h3>
+            <p>Secure processing, fusion, and storage of multi-modal patient data</p>
+            
+            <div class="processing-pipeline">
+                <div class="pipeline-stage">
+                    <h4>📥 Data Acquisition</h4>
+                    <small>IoT Sensors & EHR</small>
+                </div>
+                <div class="pipeline-stage">
+                    <h4>🔧 Preprocessing</h4>
+                    <small>Noise Removal & Filtering</small>
+                </div>
+                <div class="pipeline-stage">
+                    <h4>🔄 Data Fusion</h4>
+                    <small>Multi-modal Integration</small>
+                </div>
+                <div class="pipeline-stage">
+                    <h4>💾 Secure Storage</h4>
+                    <small>HIPAA Compliant</small>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                <div>
+                    <h4>🔒 Security & Compliance</h4>
+                    <div class="model-card">
+                        <h5>Data Security Status <span class="security-badge">HIPAA COMPLIANT</span></h5>
+                        <div style="margin: 10px 0;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Encryption:</span>
+                                <span style="color: #2ecc71;">✓ Active</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-top: 5px;">
+                                <span>Access Control:</span>
+                                <span style="color: #2ecc71;">✓ Enforced</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-top: 5px;">
+                                <span>Audit Trail:</span>
+                                <span style="color: #2ecc71;">✓ Logging</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 20px;">📊 Data Quality Metrics</h4>
+                    <div class="learning-metrics">
+                        <div class="metric-card">
+                            <div class="metric-value" id="dataCompleteness">98%</div>
+                            <div class="metric-label">Completeness</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="dataAccuracy">96%</div>
+                            <div class="metric-label">Accuracy</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="dataFreshness">99%</div>
+                            <div class="metric-label">Freshness</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4>🔄 Real-time Processing</h4>
+                    <div class="data-stream-panel" id="processingLog">
+                        <!-- Processing logs will appear here -->
+                    </div>
+                    
+                    <h4 style="margin-top: 20px;">☁️ Cloud Integration</h4>
+                    <div class="tech-stack">
+                        <div class="tech-item">
+                            <div>🏥</div>
+                            <div>FHIR API</div>
+                            <small>EHR Integration</small>
+                        </div>
+                        <div class="tech-item">
+                            <div>⚡</div>
+                            <div>AWS/Azure</div>
+                            <small>Cloud Platform</small>
+                        </div>
+                        <div class="tech-item">
+                            <div>🔐</div>
+                            <div>Encryption</div>
+                            <small>Data Security</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Adaptive IoT Core Engine -->
+        <div class="ai-core-layer">
+            <h3>🧠 Adaptive IoT Core Engine</h3>
+            <p>Personalized heart modeling and predictive analytics</p>
+            
+            <div class="model-container">
+                <div class="model-card">
+                    <h4>❤️ Electrophysiology Model</h4>
+                    <div>Simulates ECG signals and cardiac conduction</div>
+                    <div class="model-performance">
+                        <div class="performance-level performance-high" style="width: 92%"></div>
+                    </div>
+                    <small>Accuracy: 92% | Personalization: 88%</small>
+                </div>
+                
+                <div class="model-card">
+                    <h4>💓 Hemodynamics Model</h4>
+                    <div>Simulates blood flow and pressure dynamics</div>
+                    <div class="model-performance">
+                        <div class="performance-level performance-medium" style="width: 85%"></div>
+                    </div>
+                    <small>Accuracy: 85% | Personalization: 82%</small>
+                </div>
+                
+                <div class="model-card">
+                    <h4>⚡ Electromechanics Model</h4>
+                    <div>Simulates heart contraction and relaxation</div>
+                    <div class="model-performance">
+                        <div class="performance-level performance-medium" style="width: 87%"></div>
+                    </div>
+                    <small>Accuracy: 87% | Personalization: 79%</small>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                <div>
+                    <h4>🎯 Personalization Metrics</h4>
+                    <div class="learning-metrics">
+                        <div class="metric-card">
+                            <div class="metric-value" id="modelAccuracy">89%</div>
+                            <div class="metric-label">Model Accuracy</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="personalizationScore">85%</div>
+                            <div class="metric-label">Personalization</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="learningProgress">76%</div>
+                            <div class="metric-label">Learning Progress</div>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 20px;">🔮 Predictive Analytics</h4>
+                    <div class="simulation-controls">
+                        <button class="control-btn control-btn-primary" onclick="runArrhythmiaPrediction()">
+                            Predict Arrhythmia Risk
+                        </button>
+                        <button class="control-btn control-btn-warning" onclick="runHeartFailurePrediction()">
+                            Predict Heart Failure
+                        </button>
+                        <button class="control-btn control-btn-primary" onclick="runTreatmentSimulation()">
+                            Simulate Treatment
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h4>📈 Adaptive Learning</h4>
+                    <div class="data-stream-panel" id="learningLog">
+                        <!-- Learning logs will appear here -->
+                    </div>
+                    
+                    <h4 style="margin-top: 20px;">🔄 Model Updates</h4>
+                    <div class="learning-metrics">
+                        <div class="metric-card">
+                            <div class="metric-value" id="dataPoints">1,247</div>
+                            <div class="metric-label">Data Points</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="modelUpdates">42</div>
+                            <div class="metric-label">Model Updates</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="confidenceScore">94%</div>
+                            <div class="metric-label">Confidence</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clinical Decision Layer -->
+        <div class="clinical-decision-layer">
+            <h3>🏥 Clinical Decision Layer</h3>
+            <p>AI-powered clinical insights and treatment recommendations</p>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                <div>
+                    <h4>🚨 Anomaly Detection</h4>
+                    <div class="model-card">
+                        <h5>GRU Autoencoder - ECG Rhythm Analysis</h5>
+                        <div style="margin: 10px 0;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Normal Rhythms:</span>
+                                <span style="color: #2ecc71;">96% Accuracy</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-top: 5px;">
+                                <span>Arrhythmia Detection:</span>
+                                <span style="color: #f39c12;">89% Accuracy</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-top: 5px;">
+                                <span>Response Time:</span>
+                                <span style="color: #2ecc71;">&lt;2 seconds</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 20px;">📊 Risk Stratification</h4>
+                    <div class="risk-matrix">
+                        <div class="risk-cell risk-low">
+                            <div>Low Risk</div>
+                            <div style="font-size: 0.8em;">15%</div>
+                        </div>
+                        <div class="risk-cell risk-medium">
+                            <div>Medium Risk</div>
+                            <div style="font-size: 0.8em;">35%</div>
+                        </div>
+                        <div class="risk-cell risk-high">
+                            <div>High Risk</div>
+                            <div style="font-size: 0.8em;">50%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4>💡 Treatment Recommendations</h4>
+                    <div class="treatment-options">
+                        <div class="treatment-card">
+                            <h5>💊 Medication</h5>
+                            <div>Beta-blocker therapy</div>
+                            <small>Recommended dosage: 25mg</small>
+                        </div>
+                        <div class="treatment-card">
+                            <h5>🏃 Lifestyle</h5>
+                            <div>Exercise regimen</div>
+                            <small>30 mins daily, moderate</small>
+                        </div>
+                        <div class="treatment-card">
+                            <h5>⚡ Device</h5>
+                            <div>Pacemaker tuning</div>
+                            <small>Optimize settings</small>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 20px;">🎯 Decision Confidence</h4>
+                    <div class="learning-metrics">
+                        <div class="metric-card">
+                            <div class="metric-value" id="diagnosisConfidence">91%</div>
+                            <div class="metric-label">Diagnosis</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="treatmentConfidence">87%</div>
+                            <div class="metric-label">Treatment</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="outcomeConfidence">83%</div>
+                            <div class="metric-label">Outcome</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback & Iteration Layer -->
+        <div class="feedback-layer">
+            <h3>🔄 Feedback & Iteration Layer</h3>
+            <p>Continuous learning and model improvement</p>
+            
+            <div class="feedback-loop">
+                <div class="loop-stage">
+                    <div>📊</div>
+                    <div>Data Collection</div>
+                </div>
+                <div class="loop-arrow">→</div>
+                <div class="loop-stage">
+                    <div>🧠</div>
+                    <div>Model Training</div>
+                </div>
+                <div class="loop-arrow">→</div>
+                <div class="loop-stage">
+                    <div>🎯</div>
+                    <div>Prediction</div>
+                </div>
+                <div class="loop-arrow">→</div>
+                <div class="loop-stage">
+                    <div>📈</div>
+                    <div>Validation</div>
+                </div>
+                <div class="loop-arrow">→</div>
+                <div class="loop-stage">
+                    <div>🔄</div>
+                    <div>Update</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                <div>
+                    <h4>📊 Learning Progress</h4>
+                    <div class="learning-metrics">
+                        <div class="metric-card">
+                            <div class="metric-value" id="trainingCycles">156</div>
+                            <div class="metric-label">Training Cycles</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="accuracyImprovement">+12%</div>
+                            <div class="metric-label">Accuracy Gain</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="modelStability">94%</div>
+                            <div class="metric-label">Stability</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4>⚙️ Implementation Technologies</h4>
+                    <div class="tech-stack">
+                        <div class="tech-item">
+                            <div>🐍</div>
+                            <div>Python</div>
+                            <small>AI/ML Processing</small>
+                        </div>
+                        <div class="tech-item">
+                            <div>⚡</div>
+                            <div>TensorFlow</div>
+                            <small>Neural Networks</small>
+                        </div>
+                        <div class="tech-item">
+                            <div>🖥️</div>
+                            <div>Simulink</div>
+                            <small>Heart Modeling</small>
+                        </div>
+                        <div class="tech-item">
+                            <div>☁️</div>
+                            <div>AWS/Azure</div>
+                            <small>Cloud Platform</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mechanical Control Section -->
+        <div class="mechanical-control">
+            <h3>⚙️ Electro-Mechanical System Control</h3>
+            <div id="mechanicalCanvas"></div>
+            <div class="device-status">
+                <h4>Device Status</h4>
+                <div class="device-item">
+                    <span class="device-name">ECG Monitor</span>
+                    <span class="device-state state-standby" id="ecgStatus">STANDBY</span>
+                </div>
+                <div class="device-item">
+                    <span class="device-name">Defibrillator</span>
+                    <span class="device-state state-offline" id="defibStatus">OFFLINE</span>
+                </div>
+                <div class="device-item">
+                    <span class="device-name">Pump System</span>
+                    <span class="device-state state-offline" id="pumpStatus">OFFLINE</span>
+                </div>
+                <div class="device-item">
+                    <span class="device-name">Oxygen Supply</span>
+                    <span class="device-state state-offline" id="oxygenStatus">OFFLINE</span>
+                </div>
+                <div class="control-buttons">
+                    <button class="control-btn control-btn-primary" onclick="activateAllDevices()">Activate All</button>
+                    <button class="control-btn control-btn-warning" onclick="standbyAllDevices()">Standby Mode</button>
+                    <button class="control-btn control-btn-danger" onclick="deactivateAllDevices()">Emergency Stop</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Controls -->
+        <div class="controls">
+            <button class="btn btn-primary" onclick="startSystem()">🚀 Start System</button>
+            <button class="btn btn-success" onclick="simulatePatientData()">📊 Simulate Patient Data</button>
+            <button class="btn btn-warning" onclick="simulateCriticalCase()">⚠️ Simulate Critical Case</button>
+            <button class="btn btn-danger" onclick="resetSystem()">🔄 Reset System</button>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div class="dashboard">
+            <div class="panel">
+                <h3>📈 Patient Vital Signs</h3>
+                <div class="patient-info">
+                    <div class="info-item">
+                        <div class="info-value" id="heartRate">--</div>
+                        <div class="info-label">Heart Rate (bpm)</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-value" id="bloodPressure">--/--</div>
+                        <div class="info-label">Blood Pressure</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-value" id="oxygenSat">--%</div>
+                        <div class="info-label">Oxygen Saturation</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-value" id="respiratoryRate">--</div>
+                        <div class="info-label">Respiratory Rate</div>
+                    </div>
+                </div>
+                <div id="vitalSigns" class="data-stream" style="margin-top: 15px;"></div>
+            </div>
+
+            <div class="panel">
+                <h3>🔍 Clinical Insights</h3>
+                <div id="clinicalInsights" class="data-stream"></div>
+            </div>
+
+            <div class="panel">
+                <h3>📊 Risk Assessment</h3>
+                <div id="riskAssessment" class="data-stream"></div>
+            </div>
+
+            <div class="panel">
+                <h3>💡 Treatment Recommendations</h3>
+                <div id="treatmentRecommendations" class="data-stream"></div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="chart-container">
+            <h3>📊 Real-time ECG Monitoring</h3>
+            <canvas id="ecgChart" height="100"></canvas>
+        </div>
+
+        <div class="chart-container">
+            <h3>📈 Risk Trends Over Time</h3>
+            <canvas id="riskChart" height="100"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Complete System State
+        let systemState = {
+            status: 'INITIALIZING',
+            patientModels: new Map(),
+            dataHistory: [],
+            isRunning: false,
+            simulationInterval: null,
+            chart: null,
+            riskChart: null,
+            
+            // Patient & Sensors Layer
+            sensorStatus: {
+                ecg: { active: true, quality: 0.95, data: [] },
+                spo2: { active: true, quality: 0.88, data: [] },
+                bp: { active: true, quality: 0.92, data: [] },
+                temp: { active: true, quality: 0.98, data: [] }
+            },
+            imagingViewer: null,
+            heartModel: null,
+            sensorUpdateInterval: null,
+            
+            // Data Management Layer
+            dataManagement: {
+                processingLog: [],
+                securityStatus: 'SECURE',
+                dataQuality: {
+                    completeness: 0.98,
+                    accuracy: 0.96,
+                    freshness: 0.99
+                }
+            },
+            
+            // AI Core Engine
+            aiCore: {
+                models: {
+                    electrophysiology: { accuracy: 0.92, personalization: 0.88 },
+                    hemodynamics: { accuracy: 0.85, personalization: 0.82 },
+                    electromechanics: { accuracy: 0.87, personalization: 0.79 }
+                },
+                learningMetrics: {
+                    modelAccuracy: 0.89,
+                    personalizationScore: 0.85,
+                    learningProgress: 0.76,
+                    dataPoints: 1247,
+                    modelUpdates: 42,
+                    confidenceScore: 0.94
+                },
+                learningLog: []
+            },
+            
+            // Clinical Decision Layer
+            clinicalDecision: {
+                confidence: {
+                    diagnosis: 0.91,
+                    treatment: 0.87,
+                    outcome: 0.83
+                },
+                riskStratification: {
+                    low: 0.15,
+                    medium: 0.35,
+                    high: 0.50
+                }
+            },
+            
+            // Feedback Layer
+            feedback: {
+                trainingCycles: 156,
+                accuracyImprovement: 0.12,
+                modelStability: 0.94
+            },
+            
+            // Mechanical System
+            mechanicalScene: null,
+            mechanicalRenderer: null,
+            mechanicalCamera: null,
+            mechanicalControls: null,
+            deviceStatus: {
+                ecg: 'STANDBY',
+                defibrillator: 'OFFLINE',
+                pump: 'OFFLINE',
+                oxygen: 'OFFLINE'
+            }
+        };
+
+        // ========== CORE SYSTEM FUNCTIONS ==========
+        
+        // Initialize Charts
+        function initializeCharts() {
+            const ecgCtx = document.getElementById('ecgChart').getContext('2d');
+            const riskCtx = document.getElementById('riskChart').getContext('2d');
+
+            if (systemState.chart) systemState.chart.destroy();
+            if (systemState.riskChart) systemState.riskChart.destroy();
+
+            // ECG Chart
+            systemState.chart = new Chart(ecgCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'ECG Signal',
+                        data: [],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    animation: { duration: 0 },
+                    scales: {
+                        x: { display: true, title: { display: true, text: 'Time' } },
+                        y: { display: true, title: { display: true, text: 'Amplitude' } }
+                    }
+                }
+            });
+
+            // Risk Chart
+            systemState.riskChart = new Chart(riskCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Arrhythmia Risk',
+                            data: [],
+                            borderColor: '#e74c3c',
+                            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Heart Failure Risk',
+                            data: [],
+                            borderColor: '#f39c12',
+                            backgroundColor: 'rgba(243, 156, 18, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { min: 0, max: 1, title: { display: true, text: 'Risk Level' } }
+                    }
+                }
+            });
+        }
+
+        // Update System Status
+        function updateSystemStatus(status, message) {
+            systemState.status = status;
+            const indicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            
+            indicator.className = 'status-indicator';
+            switch(status) {
+                case 'RUNNING': indicator.classList.add('status-running'); break;
+                case 'STOPPED': indicator.classList.add('status-stopped'); break;
+                case 'INITIALIZING': indicator.classList.add('status-initializing'); break;
+            }
+            
+            statusText.textContent = `System Status: ${status} - ${message}`;
+        }
+
+        // ========== PATIENT & SENSORS LAYER ==========
+
+        // Initialize Patient & Sensors Layer
+        function initializePatientSensorsLayer() {
+            initializeImagingViewer();
+            startSensorDataStream();
+            updateSensorDisplays();
+        }
+
+        // Initialize 3D Imaging Viewer
+        function initializeImagingViewer() {
+            const container = document.getElementById('imagingViewer');
+            
+            // Create scene
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+            
+            // Create camera
+            const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 0, 5);
+            
+            // Create renderer
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            
+            // Clear existing content and append renderer
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+            
+            // Add controls
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 10, 5);
+            scene.add(directionalLight);
+            
+            // Create a simple heart model
+            createHeartModel(scene);
+            
+            // Store for later use
+            systemState.imagingViewer = { scene, camera, renderer, controls };
+            
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+            
+            // Handle resize
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+        }
+
+        function createHeartModel(scene) {
+            const heartGroup = new THREE.Group();
+            
+            // Main chambers
+            const chamberGeometry = new THREE.SphereGeometry(1, 16, 16);
+            const chamberMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xff4444, 
+                transparent: true, 
+                opacity: 0.8 
+            });
+            
+            const leftVentricle = new THREE.Mesh(chamberGeometry, chamberMaterial);
+            leftVentricle.position.set(-0.8, 0, 0);
+            leftVentricle.scale.set(1, 1.2, 0.8);
+            heartGroup.add(leftVentricle);
+            
+            const rightVentricle = new THREE.Mesh(chamberGeometry, chamberMaterial);
+            rightVentricle.position.set(0.8, 0, 0);
+            rightVentricle.scale.set(0.8, 1, 0.6);
+            heartGroup.add(rightVentricle);
+            
+            scene.add(heartGroup);
+            systemState.heartModel = heartGroup;
+        }
+
+        // Sensor Data Management
+        function startSensorDataStream() {
+            systemState.sensorUpdateInterval = setInterval(() => {
+                if (systemState.isRunning) {
+                    updateSensorData();
+                    updateSensorDataStreamDisplay();
+                }
+            }, 2000);
+        }
+
+        function updateSensorData() {
+            const sensors = ['ecg', 'spo2', 'bp', 'temp'];
+            
+            sensors.forEach(sensor => {
+                if (systemState.sensorStatus[sensor].active) {
+                    const newData = generateSensorData(sensor);
+                    systemState.sensorStatus[sensor].data.push(newData);
+                    
+                    if (systemState.sensorStatus[sensor].data.length > 50) {
+                        systemState.sensorStatus[sensor].data.shift();
+                    }
+                    
+                    if (Math.random() < 0.05) {
+                        systemState.sensorStatus[sensor].quality = 0.7 + Math.random() * 0.25;
+                        updateSensorQualityDisplay(sensor);
+                    }
+                }
+            });
+        }
+
+        function generateSensorData(sensorType) {
+            const now = new Date();
+            switch(sensorType) {
+                case 'ecg':
+                    return {
+                        timestamp: now,
+                        value: Math.sin(now.getTime() * 0.01) * 0.5 + (Math.random() * 0.2 - 0.1),
+                        quality: systemState.sensorStatus.ecg.quality
+                    };
+                case 'spo2':
+                    return {
+                        timestamp: now,
+                        value: 95 + Math.random() * 3,
+                        quality: systemState.sensorStatus.spo2.quality
+                    };
+                case 'bp':
+                    return {
+                        timestamp: now,
+                        systolic: 120 + Math.random() * 20,
+                        diastolic: 70 + Math.random() * 15,
+                        quality: systemState.sensorStatus.bp.quality
+                    };
+                case 'temp':
+                    return {
+                        timestamp: now,
+                        value: 36.5 + Math.random() * 1.0,
+                        quality: systemState.sensorStatus.temp.quality
+                    };
+            }
+        }
+
+        function updateSensorDataStreamDisplay() {
+            const streamDiv = document.getElementById('sensorDataStream');
+            const now = new Date();
+            
+            let html = '';
+            html += `<div class="sensor-data-point">
+                <span>ECG Signal</span>
+                <span>${(Math.sin(now.getTime() * 0.01) * 0.5).toFixed(2)} mV</span>
+            </div>`;
+            html += `<div class="sensor-data-point">
+                <span>Heart Rate</span>
+                <span>${Math.floor(60 + Math.random() * 40)} bpm</span>
+            </div>`;
+            html += `<div class="sensor-data-point">
+                <span>SpO₂</span>
+                <span>${(95 + Math.random() * 3).toFixed(1)}%</span>
+            </div>`;
+            html += `<div class="sensor-data-point">
+                <span>Blood Pressure</span>
+                <span>${Math.floor(120 + Math.random() * 20)}/${Math.floor(70 + Math.random() * 15)} mmHg</span>
+            </div>`;
+            
+            streamDiv.innerHTML = html;
+        }
+
+        function updateSensorDisplays() {
+            const sensors = ['ecg', 'spo2', 'bp', 'temp'];
+            sensors.forEach(sensor => {
+                const status = systemState.sensorStatus[sensor];
+                updateSensorQualityDisplay(sensor);
+                
+                document.getElementById(`${sensor}SensorText`).textContent = 
+                    status.active ? 'Active' : 'Inactive';
+                    
+                const statusElement = document.getElementById(`${sensor}SensorStatus`);
+                statusElement.className = `sensor-status ${status.active ? 'status-active' : 'status-inactive'}`;
+            });
+        }
+
+        function updateSensorQualityDisplay(sensor) {
+            const quality = systemState.sensorStatus[sensor].quality;
+            const qualityElement = document.getElementById(`${sensor}Quality`);
+            const qualityTextElement = document.getElementById(`${sensor}QualityText`);
+            
+            qualityElement.style.width = `${quality * 100}%`;
+            
+            let qualityClass = 'quality-excellent';
+            let qualityText = 'Excellent';
+            
+            if (quality < 0.7) {
+                qualityClass = 'quality-poor';
+                qualityText = 'Poor';
+            } else if (quality < 0.85) {
+                qualityClass = 'quality-fair';
+                qualityText = 'Fair';
+            } else if (quality < 0.95) {
+                qualityClass = 'quality-good';
+                qualityText = 'Good';
+            }
+            
+            qualityElement.className = `quality-level ${qualityClass}`;
+            qualityTextElement.textContent = qualityText;
+        }
+
+        function toggleSensor(sensor) {
+            systemState.sensorStatus[sensor].active = !systemState.sensorStatus[sensor].active;
+            updateSensorDisplays();
+            
+            if (!systemState.sensorStatus[sensor].active) {
+                systemState.sensorStatus[sensor].data = [];
+            }
+        }
+
+        // Imaging functions
+        function loadEchocardiogram() {
+            alert('Loading Echocardiogram data...');
+            animateHeartModel('echo');
+        }
+
+        function loadCardiacMRI() {
+            alert('Loading Cardiac MRI data...');
+            animateHeartModel('mri');
+        }
+
+        function loadCTScan() {
+            alert('Loading CT Scan data...');
+            animateHeartModel('ct');
+        }
+
+        function animateHeartModel(scanType) {
+            if (systemState.heartModel) {
+                systemState.heartModel.rotation.x = 0;
+                systemState.heartModel.rotation.y = 0;
+                
+                const pulse = () => {
+                    systemState.heartModel.rotation.y += 0.01;
+                    systemState.heartModel.scale.x = 1 + Math.sin(Date.now() * 0.005) * 0.1;
+                    systemState.heartModel.scale.y = 1 + Math.sin(Date.now() * 0.005) * 0.1;
+                    systemState.heartModel.scale.z = 1 + Math.sin(Date.now() * 0.005) * 0.1;
+                };
+                
+                systemState.heartModel.userData.animate = pulse;
+            }
+        }
+
+        // ========== DATA MANAGEMENT LAYER ==========
+
+        function initializeDataManagementLayer() {
+            startProcessingLog();
+            updateDataQualityMetrics();
+        }
+
+        function startProcessingLog() {
+            setInterval(() => {
+                if (systemState.isRunning) {
+                    addProcessingLogEntry();
+                    updateProcessingLogDisplay();
+                }
+            }, 3000);
+        }
+
+        function addProcessingLogEntry() {
+            const logEntries = [
+                "ECG signal preprocessing: Noise removal completed",
+                "Data fusion: Integrating ECG with imaging data",
+                "Feature extraction: QRS complex detected",
+                "Data validation: All sensors reporting normal",
+                "Secure storage: Encrypted data uploaded to cloud",
+                "HIPAA compliance: Audit trail updated",
+                "Real-time analysis: Processing continuous data stream",
+                "Data quality check: All metrics within normal range"
+            ];
+            
+            const randomEntry = logEntries[Math.floor(Math.random() * logEntries.length)];
+            const timestamp = new Date().toLocaleTimeString();
+            
+            systemState.dataManagement.processingLog.unshift({
+                timestamp,
+                message: randomEntry,
+                type: 'INFO'
+            });
+            
+            if (systemState.dataManagement.processingLog.length > 10) {
+                systemState.dataManagement.processingLog.pop();
+            }
+        }
+
+        function updateProcessingLogDisplay() {
+            const logDiv = document.getElementById('processingLog');
+            let html = '';
+            
+            systemState.dataManagement.processingLog.forEach(entry => {
+                html += `<div style="margin-bottom: 8px; font-size: 0.9em;">
+                    <span style="color: #7f8c8d;">[${entry.timestamp}]</span> ${entry.message}
+                </div>`;
+            });
+            
+            logDiv.innerHTML = html;
+        }
+
+        function updateDataQualityMetrics() {
+            document.getElementById('dataCompleteness').textContent = 
+                Math.floor(systemState.dataManagement.dataQuality.completeness * 100) + '%';
+            document.getElementById('dataAccuracy').textContent = 
+                Math.floor(systemState.dataManagement.dataQuality.accuracy * 100) + '%';
+            document.getElementById('dataFreshness').textContent = 
+                Math.floor(systemState.dataManagement.dataQuality.freshness * 100) + '%';
+        }
+
+        // ========== AI CORE ENGINE ==========
+
+        function initializeAICoreEngine() {
+            startLearningLog();
+            updateAIMetrics();
+        }
+
+        function startLearningLog() {
+            setInterval(() => {
+                if (systemState.isRunning) {
+                    addLearningLogEntry();
+                    updateLearningLogDisplay();
+                    updateAIMetrics();
+                }
+            }, 4000);
+        }
+
+        function addLearningLogEntry() {
+            const logEntries = [
+                "Model update: Electrophysiology model refined with new data",
+                "Personalization: Kalman filter adjusting to patient-specific patterns",
+                "Prediction: Arrhythmia risk assessment completed",
+                "Simulation: Running hemodynamic what-if scenario",
+                "Learning: Reinforcement learning cycle completed",
+                "Validation: Model accuracy improved by 0.5%",
+                "Adaptation: Adjusting to new heart rate patterns",
+                "Optimization: Model parameters tuned for better performance"
+            ];
+            
+            const randomEntry = logEntries[Math.floor(Math.random() * logEntries.length)];
+            const timestamp = new Date().toLocaleTimeString();
+            
+            systemState.aiCore.learningLog.unshift({
+                timestamp,
+                message: randomEntry,
+                type: 'LEARNING'
+            });
+            
+            if (systemState.aiCore.learningLog.length > 8) {
+                systemState.aiCore.learningLog.pop();
+            }
+        }
+
+        function updateLearningLogDisplay() {
+            const logDiv = document.getElementById('learningLog');
+            let html = '';
+            
+            systemState.aiCore.learningLog.forEach(entry => {
+                html += `<div style="margin-bottom: 8px; font-size: 0.9em;">
+                    <span style="color: #7f8c8d;">[${entry.timestamp}]</span> ${entry.message}
+                </div>`;
+            });
+            
+            logDiv.innerHTML = html;
+        }
+
+        function updateAIMetrics() {
+            // Simulate gradual improvement
+            systemState.aiCore.learningMetrics.modelAccuracy += Math.random() * 0.002 - 0.001;
+            systemState.aiCore.learningMetrics.personalizationScore += Math.random() * 0.003 - 0.001;
+            systemState.aiCore.learningMetrics.learningProgress += Math.random() * 0.004;
+            systemState.aiCore.learningMetrics.dataPoints += Math.floor(Math.random() * 3);
+            systemState.aiCore.learningMetrics.confidenceScore += Math.random() * 0.002 - 0.001;
+            
+            // Ensure values stay within bounds
+            Object.keys(systemState.aiCore.learningMetrics).forEach(key => {
+                if (systemState.aiCore.learningMetrics[key] > 1) systemState.aiCore.learningMetrics[key] = 0.99;
+                if (systemState.aiCore.learningMetrics[key] < 0) systemState.aiCore.learningMetrics[key] = 0.01;
+            });
+            
+            // Update displays
+            document.getElementById('modelAccuracy').textContent = 
+                Math.floor(systemState.aiCore.learningMetrics.modelAccuracy * 100) + '%';
+            document.getElementById('personalizationScore').textContent = 
+                Math.floor(systemState.aiCore.learningMetrics.personalizationScore * 100) + '%';
+            document.getElementById('learningProgress').textContent = 
+                Math.floor(systemState.aiCore.learningMetrics.learningProgress * 100) + '%';
+            document.getElementById('dataPoints').textContent = 
+                systemState.aiCore.learningMetrics.dataPoints.toLocaleString();
+            document.getElementById('modelUpdates').textContent = 
+                systemState.aiCore.learningMetrics.modelUpdates;
+            document.getElementById('confidenceScore').textContent = 
+                Math.floor(systemState.aiCore.learningMetrics.confidenceScore * 100) + '%';
+        }
+
+        // Prediction Functions
+        function runArrhythmiaPrediction() {
+            alert('🧠 Running arrhythmia risk prediction...\nAnalysis complete: Moderate risk detected (65%)');
+            addLearningLogEntry();
+        }
+
+        function runHeartFailurePrediction() {
+            alert('🧠 Running heart failure prediction...\nAnalysis complete: Low risk detected (25%)');
+            addLearningLogEntry();
+        }
+
+        function runTreatmentSimulation() {
+            alert('🧠 Running treatment simulation...\nOptimal therapy: Beta-blocker + Lifestyle modification');
+            addLearningLogEntry();
+        }
+
+        // ========== MECHANICAL SYSTEM ==========
+
+        // Initialize 3D Mechanical System
+        function initializeMechanicalSystem() {
+            const canvas = document.getElementById('mechanicalCanvas');
+            
+            // Create scene
+            systemState.mechanicalScene = new THREE.Scene();
+            systemState.mechanicalScene.background = new THREE.Color(0x1a1a2e);
+            
+            // Create camera
+            systemState.mechanicalCamera = new THREE.PerspectiveCamera(75, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            systemState.mechanicalCamera.position.set(5, 5, 5);
+            
+            // Create renderer
+            systemState.mechanicalRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            systemState.mechanicalRenderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            systemState.mechanicalRenderer.shadowMap.enabled = true;
+            systemState.mechanicalRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            
+            // Clear existing content and append renderer
+            canvas.innerHTML = '';
+            canvas.appendChild(systemState.mechanicalRenderer.domElement);
+            
+            // Add controls
+            systemState.mechanicalControls = new THREE.OrbitControls(systemState.mechanicalCamera, systemState.mechanicalRenderer.domElement);
+            systemState.mechanicalControls.enableDamping = true;
+            systemState.mechanicalControls.dampingFactor = 0.05;
+            
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            systemState.mechanicalScene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 10, 5);
+            directionalLight.castShadow = true;
+            systemState.mechanicalScene.add(directionalLight);
+            
+            // Create medical devices
+            createMedicalDevices();
+            
+            // Start animation loop
+            animateMechanicalSystem();
+        }
+        
+        function createMedicalDevices() {
+            // Simplified device creation for demo
+            const group = new THREE.Group();
+            
+            // ECG Monitor
+            const ecgGeometry = new THREE.BoxGeometry(2, 1.5, 0.5);
+            const ecgMaterial = new THREE.MeshPhongMaterial({ color: 0x333333 });
+            const ecgMonitor = new THREE.Mesh(ecgGeometry, ecgMaterial);
+            ecgMonitor.position.set(-3, 1, 0);
+            group.add(ecgMonitor);
+            
+            // Defibrillator
+            const defibGeometry = new THREE.BoxGeometry(1, 1.5, 0.8);
+            const defibMaterial = new THREE.MeshPhongMaterial({ color: 0x444444 });
+            const defibrillator = new THREE.Mesh(defibGeometry, defibMaterial);
+            defibrillator.position.set(0, 1, 0);
+            group.add(defibrillator);
+            
+            systemState.mechanicalScene.add(group);
+        }
+        
+        function animateMechanicalSystem() {
+            requestAnimationFrame(animateMechanicalSystem);
+            systemState.mechanicalControls.update();
+            systemState.mechanicalRenderer.render(systemState.mechanicalScene, systemState.mechanicalCamera);
+        }
+
+        // Device Control Functions
+        function activateAllDevices() {
+            systemState.deviceStatus.ecg = 'ACTIVE';
+            systemState.deviceStatus.defibrillator = 'STANDBY';
+            systemState.deviceStatus.pump = 'ACTIVE';
+            systemState.deviceStatus.oxygen = 'ACTIVE';
+            updateDeviceStatusDisplay();
+        }
+        
+        function standbyAllDevices() {
+            systemState.deviceStatus.ecg = 'STANDBY';
+            systemState.deviceStatus.defibrillator = 'STANDBY';
+            systemState.deviceStatus.pump = 'STANDBY';
+            systemState.deviceStatus.oxygen = 'STANDBY';
+            updateDeviceStatusDisplay();
+        }
+        
+        function deactivateAllDevices() {
+            systemState.deviceStatus.ecg = 'OFFLINE';
+            systemState.deviceStatus.defibrillator = 'OFFLINE';
+            systemState.deviceStatus.pump = 'OFFLINE';
+            systemState.deviceStatus.oxygen = 'OFFLINE';
+            updateDeviceStatusDisplay();
+        }
+        
+        function updateDeviceStatusDisplay() {
+            document.getElementById('ecgStatus').textContent = systemState.deviceStatus.ecg;
+            document.getElementById('ecgStatus').className = `device-state state-${systemState.deviceStatus.ecg === 'ACTIVE' ? 'active' : systemState.deviceStatus.ecg === 'STANDBY' ? 'standby' : 'offline'}`;
+            
+            document.getElementById('defibStatus').textContent = systemState.deviceStatus.defibrillator;
+            document.getElementById('defibStatus').className = `device-state state-${systemState.deviceStatus.defibrillator === 'ACTIVE' ? 'active' : systemState.deviceStatus.defibrillator === 'STANDBY' ? 'standby' : 'offline'}`;
+            
+            document.getElementById('pumpStatus').textContent = systemState.deviceStatus.pump;
+            document.getElementById('pumpStatus').className = `device-state state-${systemState.deviceStatus.pump === 'ACTIVE' ? 'active' : systemState.deviceStatus.pump === 'STANDBY' ? 'standby' : 'offline'}`;
+            
+            document.getElementById('oxygenStatus').textContent = systemState.deviceStatus.oxygen;
+            document.getElementById('oxygenStatus').className = `device-state state-${systemState.deviceStatus.oxygen === 'ACTIVE' ? 'active' : systemState.deviceStatus.oxygen === 'STANDBY' ? 'standby' : 'offline'}`;
+        }
+
+        // ========== DATA PROCESSING & CLINICAL ENGINE ==========
+
+        // Data Processing Functions
+        class DataProcessor {
+            static processECG(ecgData) {
+                const heartRate = Math.floor(60 + Math.random() * 40);
+                const signalQuality = Math.random() > 0.1 ? 'GOOD' : 'POOR';
+                
+                return {
+                    heartRate,
+                    signalQuality,
+                    qrsComplex: {
+                        duration: 0.08 + (Math.random() * 0.04),
+                        amplitude: 1.0 + (Math.random() * 0.5),
+                        morphology: 'NORMAL'
+                    },
+                    arrhythmia: this.detectArrhythmia(heartRate)
+                };
+            }
+
+            static detectArrhythmia(heartRate) {
+                const rand = Math.random();
+                if (rand < 0.05) return { type: 'ATRIAL_FIBRILLATION', confidence: 0.85 };
+                if (rand < 0.1) return { type: 'PVC', confidence: 0.75 };
+                if (heartRate > 120 || heartRate < 50) return { type: 'BRADYCARDIA/TACHYCARDIA', confidence: 0.9 };
+                return null;
+            }
+
+            static generateVitalSigns() {
+                return {
+                    heartRate: Math.floor(60 + Math.random() * 40),
+                    bloodPressure: { 
+                        systolic: Math.floor(100 + Math.random() * 40),
+                        diastolic: Math.floor(60 + Math.random() * 20)
+                    },
+                    spo2: Math.floor(95 + Math.random() * 4),
+                    respiratoryRate: Math.floor(12 + Math.random() * 8),
+                    temperature: 36.5 + (Math.random() * 1.0)
+                };
+            }
+
+            static generateCriticalVitalSigns() {
+                return {
+                    heartRate: Math.floor(140 + Math.random() * 30),
+                    bloodPressure: { 
+                        systolic: Math.floor(180 + Math.random() * 30), 
+                        diastolic: Math.floor(100 + Math.random() * 20) 
+                    },
+                    spo2: Math.floor(85 + Math.random() * 5),
+                    respiratoryRate: Math.floor(25 + Math.random() * 10),
+                    temperature: 37.5 + (Math.random() * 1.5)
+                };
+            }
+        }
+
+        // Risk Assessment Engine
+        class RiskAssessor {
+            static assessRisks(vitalSigns, ecgData) {
+                let arrhythmiaRisk = 0.1;
+                let heartFailureRisk = 0.1;
+
+                if (ecgData.arrhythmia) arrhythmiaRisk += 0.4;
+                if (vitalSigns.heartRate > 100 || vitalSigns.heartRate < 50) arrhythmiaRisk += 0.3;
+                if (vitalSigns.bloodPressure.systolic > 160) heartFailureRisk += 0.3;
+                if (vitalSigns.spo2 < 92) heartFailureRisk += 0.2;
+
+                return {
+                    arrhythmiaRisk: Math.min(arrhythmiaRisk, 0.95),
+                    heartFailureRisk: Math.min(heartFailureRisk, 0.95),
+                    compositeRisk: (arrhythmiaRisk + heartFailureRisk) / 2
+                };
+            }
+        }
+
+        // Clinical Decision Engine
+        class ClinicalDecisionEngine {
+            static generateInsights(vitalSigns, ecgData, risks) {
+                const findings = [];
+                const recommendations = [];
+                let alertLevel = 'NORMAL';
+
+                if (vitalSigns.heartRate > 120) {
+                    findings.push('Tachycardia detected');
+                    alertLevel = this.elevateAlert(alertLevel, 'WARNING');
+                }
+                if (vitalSigns.heartRate < 50) {
+                    findings.push('Bradycardia detected');
+                    alertLevel = this.elevateAlert(alertLevel, 'WARNING');
+                }
+                if (ecgData.arrhythmia) {
+                    findings.push(`Arrhythmia: ${ecgData.arrhythmia.type}`);
+                    alertLevel = this.elevateAlert(alertLevel, 'CRITICAL');
+                }
+
+                if (vitalSigns.heartRate > 120) recommendations.push('Consider beta-blocker therapy');
+                if (ecgData.arrhythmia) recommendations.push('Schedule cardiology consultation');
+
+                if (recommendations.length === 0) {
+                    recommendations.push('Continue current management with routine follow-up');
+                }
+
+                return {
+                    alertLevel,
+                    findings,
+                    recommendations,
+                    confidence: 0.85 + (Math.random() * 0.1),
+                    risks
+                };
+            }
+
+            static elevateAlert(current, newLevel) {
+                const levels = { 'NORMAL': 0, 'WATCH': 1, 'WARNING': 2, 'CRITICAL': 3 };
+                return levels[newLevel] > levels[current] ? newLevel : current;
+            }
+        }
+
+        // ========== DISPLAY FUNCTIONS ==========
+
+        function updateVitalSignsDisplay(vitalSigns) {
+            document.getElementById('heartRate').textContent = vitalSigns.heartRate;
+            document.getElementById('bloodPressure').textContent = 
+                `${vitalSigns.bloodPressure.systolic}/${vitalSigns.bloodPressure.diastolic}`;
+            document.getElementById('oxygenSat').textContent = `${vitalSigns.spo2}%`;
+            document.getElementById('respiratoryRate').textContent = vitalSigns.respiratoryRate;
+
+            const vitalStream = document.getElementById('vitalSigns');
+            const timestamp = new Date().toLocaleTimeString();
+            vitalStream.innerHTML = `
+                <div style="color: #7f8c8d; font-size: 0.9em; margin-bottom: 10px;">
+                    Last updated: ${timestamp}
+                </div>
+                <div><strong>Temperature:</strong> ${vitalSigns.temperature.toFixed(1)}°C</div>
+                <div><strong>Signal Quality:</strong> Good</div>
+            `;
+        }
+
+        function updateClinicalDisplay(insights) {
+            const insightsDiv = document.getElementById('clinicalInsights');
+            const alertClass = `alert-${insights.alertLevel.toLowerCase()}`;
+            
+            insightsDiv.innerHTML = `
+                <div class="${alertClass}">
+                    <strong>Alert Level:</strong> ${insights.alertLevel}<br>
+                    <strong>Confidence:</strong> ${(insights.confidence * 100).toFixed(1)}%<br>
+                    <strong>Key Findings:</strong><br>
+                    ${insights.findings.map(f => `• ${f}`).join('<br>')}
+                </div>
+            `;
+        }
+
+        function updateRiskDisplay(risks) {
+            const riskDiv = document.getElementById('riskAssessment');
+            
+            riskDiv.innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <strong>Arrhythmia Risk:</strong> ${(risks.arrhythmiaRisk * 100).toFixed(1)}%
+                    <div class="risk-meter">
+                        <div class="risk-level ${risks.arrhythmiaRisk > 0.7 ? 'risk-high' : risks.arrhythmiaRisk > 0.4 ? 'risk-medium' : 'risk-low'}" 
+                             style="width: ${risks.arrhythmiaRisk * 100}%"></div>
+                    </div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <strong>Heart Failure Risk:</strong> ${(risks.heartFailureRisk * 100).toFixed(1)}%
+                    <div class="risk-meter">
+                        <div class="risk-level ${risks.heartFailureRisk > 0.7 ? 'risk-high' : risks.heartFailureRisk > 0.4 ? 'risk-medium' : 'risk-low'}" 
+                             style="width: ${risks.heartFailureRisk * 100}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateTreatmentDisplay(recommendations) {
+            const treatmentDiv = document.getElementById('treatmentRecommendations');
+            treatmentDiv.innerHTML = recommendations.map(rec => 
+                `<div class="recommendation-item">${rec}</div>`
+            ).join('');
+        }
+
+        function updateCharts(ecgData, risks) {
+            const timestamp = new Date().toLocaleTimeString();
+            
+            // Update ECG Chart
+            if (systemState.chart.data.labels.length > 20) {
+                systemState.chart.data.labels.shift();
+                systemState.chart.data.datasets[0].data.shift();
+            }
+            
+            systemState.chart.data.labels.push(timestamp);
+            systemState.chart.data.datasets[0].data.push(
+                Math.sin(systemState.chart.data.labels.length * 0.5) + (Math.random() * 0.2 - 0.1)
+            );
+            systemState.chart.update('none');
+
+            // Update Risk Chart
+            if (systemState.riskChart.data.labels.length > 10) {
+                systemState.riskChart.data.labels.shift();
+                systemState.riskChart.data.datasets[0].data.shift();
+                systemState.riskChart.data.datasets[1].data.shift();
+            }
+            
+            systemState.riskChart.data.labels.push(timestamp);
+            systemState.riskChart.data.datasets[0].data.push(risks.arrhythmiaRisk);
+            systemState.riskChart.data.datasets[1].data.push(risks.heartFailureRisk);
+            systemState.riskChart.update('none');
+        }
+
+        // ========== MAIN SYSTEM FUNCTIONS ==========
+
+        function startSystem() {
+            if (systemState.isRunning) {
+                alert('System is already running!');
+                return;
+            }
+
+            initializeCharts();
+            initializeMechanicalSystem();
+            initializePatientSensorsLayer();
+            initializeDataManagementLayer();
+            initializeAICoreEngine();
+            
+            systemState.isRunning = true;
+            updateSystemStatus('RUNNING', 'System operational and monitoring');
+            
+            systemState.simulationInterval = setInterval(() => {
+                if (systemState.isRunning) {
+                    simulatePatientData();
+                }
+            }, 5000);
+
+            alert('System started successfully! All layers activated.');
+        }
+
+
+        function simulatePatientData() {
+            if (!systemState.isRunning) {
+                alert('Please start the system first!');
+                return;
+            }
+
+            const vitalSigns = DataProcessor.generateVitalSigns();
+            const ecgData = DataProcessor.processECG();
+            const risks = RiskAssessor.assessRisks(vitalSigns, ecgData);
+            const insights = ClinicalDecisionEngine.generateInsights(vitalSigns, ecgData, risks);
+
+            updateVitalSignsDisplay(vitalSigns);
+            updateClinicalDisplay(insights);
+            updateRiskDisplay(risks);
+            updateTreatmentDisplay(insights.recommendations);
+            updateCharts(ecgData, risks);
+
+            systemState.dataHistory.push({
+                timestamp: new Date(),
+                vitalSigns,
+                ecgData,
+                risks,
+                insights
+            });
+        }
+
+        function simulateCriticalCase() {
+            if (!systemState.isRunning) {
+                alert('Please start the system first!');
+                return;
+            }
+
+            const vitalSigns = DataProcessor.generateCriticalVitalSigns();
+            const ecgData = DataProcessor.processECG();
+            const risks = RiskAssessor.assessRisks(vitalSigns, ecgData);
+            const insights = ClinicalDecisionEngine.generateInsights(vitalSigns, ecgData, risks);
+
+            updateVitalSignsDisplay(vitalSigns);
+            updateClinicalDisplay(insights);
+            updateRiskDisplay(risks);
+            updateTreatmentDisplay(insights.recommendations);
+            updateCharts(ecgData, risks);
+
+            if (insights.alertLevel === 'CRITICAL') {
+                alert('🚨 CRITICAL PATIENT CASE DETECTED! Immediate intervention required!');
+            }
+        }
+
+        function resetSystem() {
+            systemState.isRunning = false;
+            systemState.dataHistory = [];
+            
+            if (systemState.simulationInterval) {
+                clearInterval(systemState.simulationInterval);
+                systemState.simulationInterval = null;
+            }
+
+            // Reset displays
+            document.getElementById('heartRate').textContent = '--';
+            document.getElementById('bloodPressure').textContent = '--/--';
+            document.getElementById('oxygenSat').textContent = '--%';
+            document.getElementById('respiratoryRate').textContent = '--';
+            
+            document.getElementById('vitalSigns').innerHTML = '';
+            document.getElementById('clinicalInsights').innerHTML = '';
+            document.getElementById('riskAssessment').innerHTML = '';
+            document.getElementById('treatmentRecommendations').innerHTML = '';
+
+            // Reset device status
+            standbyAllDevices();
+
+            // Reset AI and data management state
+            systemState.dataManagement.processingLog = [];
+            systemState.aiCore.learningLog = [];
+            
+            updateSystemStatus('STOPPED', 'System reset complete');
+            initializeCharts();
+            updateAIMetrics();
+            updateDataQualityMetrics();
+            
+            alert('System has been reset. Ready for new session.');
+        }
+
+        // Initialize system when page loads
+        window.addEventListener('load', function() {
+            initializeCharts();
+            updateSystemStatus('INITIALIZING', 'Ready to start monitoring');
+            updateDeviceStatusDisplay();
+            initializePatientSensorsLayer();
+            initializeDataManagementLayer();
+            initializeAICoreEngine();
+            console.log('Complete Adaptive Cardiology Care System loaded successfully!');
+        });
+    </script>
+</body>
+</html>     
